@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-dest="$HOME/public_html"
+dest="${SITE_DEST:-$HOME/public_html}"
+mode="${1:---check}"
+case "$mode" in --check|--publish) ;; *) echo "Use --check or --publish" >&2; exit 2;; esac
 base=https://schitaipro.ru/
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
@@ -23,6 +25,11 @@ for url in re.findall(r'<loc>(.*?)</loc>',(p/'sitemap.xml').read_text()):
     assert (p/(url[len('https://schitaipro.ru/'):] or 'index.html')).is_file(),url
 PY
 printf 'User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n' "$base" > "$stage/publish/robots.txt"
+if [ "$mode" = --check ]; then
+    printf 'Staging validated: %s files\n' "$(find "$stage/publish" -type f | wc -l)"
+    exit 0
+fi
 test -d "$dest"
+curl -fsS --max-time 20 "$base" -o /dev/null
 cp -a "$stage/publish/." "$dest/"
 printf 'Deployment complete: %s files\n' "$(find "$stage/publish" -type f | wc -l)"
