@@ -1,0 +1,32 @@
+name: Published site availability
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check published pages
+        run: |
+          sleep 60
+          python - <<'PY'
+          import urllib.request, xml.etree.ElementTree as ET, sys
+          root = ET.parse('sitemap.xml').getroot()
+          failed = []
+          for loc in root.findall('.//{*}loc'):
+              url = loc.text
+              try:
+                  with urllib.request.urlopen(url, timeout=15) as response:
+                      print(response.status, url)
+                      if response.status != 200: failed.append(url)
+              except Exception as e:
+                  print(url, str(e))
+                  failed.append(url)
+          if failed:
+              print('Unavailable:', len(failed))
+              sys.exit(1)
+          PY
