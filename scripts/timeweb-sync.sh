@@ -65,5 +65,19 @@ grep -q "СчитайПро" "$stage/live.html" || { echo "Domain does not serve
 backup=$(mktemp -d "$HOME/schitaipro-backup.XXXXXXXX")
 cp -a "$dest/." "$backup/"
 printf 'Backup: %s\n' "$backup"
-cp -a "$stage/publish/." "$dest/"
+rollback(){
+    echo "Deployment failed; restoring previous files" >&2
+    for file in "$stage/publish/"*; do
+        name=${file##*/}
+        if [ -e "$backup/$name" ]; then
+            cp -a "$backup/$name" "$dest/$name" || return 1
+        else
+            rm -f -- "$dest/$name" || return 1
+        fi
+    done
+}
+if ! cp -a "$stage/publish/." "$dest/" || ! curl -fsS --max-time 20 "${base}?deployment=$(date +%s)" -o "$stage/after.html" || ! grep -q "СчитайПро" "$stage/after.html" || ! curl -fsS --max-time 20 "${base}sitemap.xml" -o "$stage/after.xml" || ! grep -q 'https://schitaipro.ru/' "$stage/after.xml"; then
+    rollback || { echo "Rollback failed; restore manually from $backup" >&2; exit 2; }
+    exit 1
+fi
 printf 'Deployment complete: %s files\n' "$(find "$stage/publish" -type f | wc -l)"
