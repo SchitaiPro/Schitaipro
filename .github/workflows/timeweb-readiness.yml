@@ -18,6 +18,36 @@ jobs:
         run: |
           bash -n scripts/timeweb-sync.sh
           SITE_SOURCE="$PWD" bash scripts/timeweb-sync.sh --check
+      - name: Simulate failed publication and verify rollback
+        run: |
+          set -eu
+          root=$(mktemp -d)
+          trap 'rm -rf "$root"' EXIT
+          mkdir -p "$root/home" "$root/site" "$root/bin"
+          printf 'previous homepage\n' > "$root/site/index.html"
+          printf 'preserve me\n' > "$root/site/unrelated.txt"
+          cp -a "$root/site" "$root/expected"
+          cat > "$root/bin/curl" <<'SH'
+          #!/bin/bash
+          case "$*" in
+            *deployment=*) exit 22;;
+          esac
+          while [ "$#" -gt 0 ]; do
+            if [ "$1" = -o ]; then
+              printf 'СчитайПро\n' > "$2"
+              exit 0
+            fi
+            shift
+          done
+          exit 2
+          SH
+          chmod +x "$root/bin/curl"
+          status=0
+          HOME="$root/home" SITE_DEST="$root/site" SITE_SOURCE="$PWD" PATH="$root/bin:$PATH" bash scripts/timeweb-sync.sh --publish > "$root/log" 2>&1 || status=$?
+          cat "$root/log"
+          test "$status" = 1
+          grep -q 'Deployment failed; restoring previous files' "$root/log"
+          diff -r "$root/expected" "$root/site"
       - name: Domain diagnostics
         if: always()
         run: |
