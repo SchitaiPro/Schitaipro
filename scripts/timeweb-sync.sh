@@ -33,9 +33,13 @@ if os.environ.get('ENABLE_RSYA') == '1':
         if not re.fullmatch(r'(calculator-\d+|guide-[a-z-]+|estimate-[a-z-]+|[a-z-]+-budget)\.html',page.name) or page.name=='repair-budget.html':
             continue
         html=page.read_text(encoding='utf-8')
-        if '</head>' not in html:
-            raise SystemExit('Missing head: '+page.name)
-        html=html.replace('</head>','<script defer src="rsya.js"></script></head>',1)
+        script='<script defer src="rsya.js"></script>'
+        if '</head>' in html:
+            html=html.replace('</head>',script+'</head>',1)
+        elif '<main' in html:
+            html=html.replace('<main',script+'<main',1)
+        else:
+            raise SystemExit('Missing insertion point: '+page.name)
         page.write_text(html,encoding='utf-8')
 for url in re.findall(r'<loc>(.*?)</loc>',(p/'sitemap.xml').read_text()):
     assert url.startswith('https://schitaipro.ru/'),url
