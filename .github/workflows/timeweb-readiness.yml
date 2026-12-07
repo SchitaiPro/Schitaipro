@@ -18,6 +18,7 @@ jobs:
         run: |
           bash -n scripts/timeweb-sync.sh
           SITE_SOURCE="$PWD" bash scripts/timeweb-sync.sh --check
+          ENABLE_RSYA=1 SITE_SOURCE="$PWD" bash scripts/timeweb-sync.sh --check
       - name: Simulate failed publication and verify rollback
         run: |
           set -eu
