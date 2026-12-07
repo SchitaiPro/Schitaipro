@@ -1,0 +1,25 @@
+name: Timeweb readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/timeweb-sync.sh'
+      - '.github/workflows/timeweb-readiness.yml'
+jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate deployment script
+        run: |
+          bash -n scripts/timeweb-sync.sh
+          bash scripts/timeweb-sync.sh --check
+      - name: Domain diagnostics
+        if: always()
+        run: |
+          getent ahosts schitaipro.ru || true
+          for url in http://schitaipro.ru/ https://schitaipro.ru/; do
+            echo "$url"
+            curl -IL --max-time 20 "$url" || true
+          done
