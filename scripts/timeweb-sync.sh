@@ -6,9 +6,13 @@ case "$mode" in --check|--publish) ;; *) echo "Use --check or --publish" >&2; ex
 base=https://schitaipro.ru/
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-curl -fsSL --retry 3 https://github.com/SchitaiPro/Schitaipro/archive/refs/heads/main.tar.gz -o "$stage/site.tar.gz"
-tar -xzf "$stage/site.tar.gz" -C "$stage"
-src="$stage/Schitaipro-main"
+if [ -n "${SITE_SOURCE:-}" ]; then
+    src="$SITE_SOURCE"
+else
+    curl -fsSL --retry 3 https://github.com/SchitaiPro/Schitaipro/archive/refs/heads/main.tar.gz -o "$stage/site.tar.gz"
+    tar -xzf "$stage/site.tar.gz" -C "$stage"
+    src="$stage/Schitaipro-main"
+fi
 test -s "$src/index.html"
 test -s "$src/sitemap.xml"
 mkdir "$stage/publish"
@@ -32,5 +36,8 @@ fi
 test -d "$dest"
 curl -fsS --max-time 20 "$base" -o "$stage/live.html"
 grep -q "СчитайПро" "$stage/live.html" || { echo "Domain does not serve SchitaiPro yet" >&2; exit 1; }
+backup=$(mktemp -d "$HOME/schitaipro-backup.XXXXXXXX")
+cp -a "$dest/." "$backup/"
+printf 'Backup: %s\n' "$backup"
 cp -a "$stage/publish/." "$dest/"
 printf 'Deployment complete: %s files\n' "$(find "$stage/publish" -type f | wc -l)"
