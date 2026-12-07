@@ -19,6 +19,8 @@ mkdir "$stage/publish"
 find "$src" -maxdepth 1 -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.xml' \) ! -name 'privacy-draft.html' -exec cp {} "$stage/publish/" \;
 python3 - "$stage/publish" <<'PY'
 import pathlib,sys,re
+from html.parser import HTMLParser
+from urllib.parse import urljoin,urlsplit,unquote
 p=pathlib.Path(sys.argv[1])
 for f in p.iterdir():
     if f.suffix in ('.html','.xml'):
@@ -27,6 +29,27 @@ for f in p.iterdir():
 for url in re.findall(r'<loc>(.*?)</loc>',(p/'sitemap.xml').read_text()):
     assert url.startswith('https://schitaipro.ru/'),url
     assert (p/(url[len('https://schitaipro.ru/'):] or 'index.html')).is_file(),url
+class Links(HTMLParser):
+    def handle_starttag(self,tag,attrs):
+        for k,v in attrs:
+            if k not in ('href','src') or not v or v.startswith('#'):
+                continue
+            u=urlsplit(urljoin('https://schitaipro.ru/'+self.page.name,v))
+            if u.scheme not in ('http','https') or u.netloc!='schitaipro.ru':
+                continue
+            target=p/(unquote(u.path).lstrip('/') or 'index.html')
+            if target.is_dir():
+                target=target/'index.html'
+            if not target.is_file():
+                errors.append(self.page.name+': '+v)
+errors=[]
+for page in p.glob('*.html'):
+    parser=Links()
+    parser.page=page
+    parser.feed(page.read_text(encoding='utf-8'))
+if errors:
+    raise SystemExit('Broken internal links:\n'+'\n'.join(errors))
+print('Internal links validated')
 PY
 printf 'User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n' "$base" > "$stage/publish/robots.txt"
 if [ "$mode" = --check ]; then
