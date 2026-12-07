@@ -26,6 +26,17 @@ for f in p.iterdir():
     if f.suffix in ('.html','.xml'):
         s=f.read_text(encoding='utf-8').replace('https://schitaipro.github.io/Schitaipro/','https://schitaipro.ru/')
         f.write_text(s,encoding='utf-8')
+# Advertising is opt-in at deployment; never enable on the test host.
+import os
+if os.environ.get('ENABLE_RSYA') == '1':
+    for page in p.glob('*.html'):
+        if not re.fullmatch(r'(calculator-\d+|guide-[a-z-]+|estimate-[a-z-]+|[a-z-]+-budget)\.html',page.name) or page.name=='repair-budget.html':
+            continue
+        html=page.read_text(encoding='utf-8')
+        if '</head>' not in html:
+            raise SystemExit('Missing head: '+page.name)
+        html=html.replace('</head>','<script defer src="rsya.js"></script></head>',1)
+        page.write_text(html,encoding='utf-8')
 for url in re.findall(r'<loc>(.*?)</loc>',(p/'sitemap.xml').read_text()):
     assert url.startswith('https://schitaipro.ru/'),url
     assert (p/(url[len('https://schitaipro.ru/'):] or 'index.html')).is_file(),url
