@@ -14,3 +14,25 @@ const repair=fs.readFileSync('repair-budget.html','utf8');const repairScript=rep
 console.log('Four budget formulas, estimate script syntax and control presence checked');
 
 const estimateFormula=repairScript.match(/function calculate\(list,r\)\{[\s\S]*?\}function update/)[0].replace(/function update$/,'');const estimateCalc=vm.runInNewContext(estimateFormula+';calculate');const estimate=estimateCalc([['Работы','Монтаж',2,1000],['Материалы','Краска',3,500]],10);assert.ok(Math.abs(estimate.total-3850)<1e-8);assert.equal(estimate.labor,2000);assert.equal(estimate.materials,1500);assert.equal(estimateCalc([['Работы','',-1,100]],10),null);assert.equal(estimateCalc([], -1),null);console.log('Estimate calculation checks passed');
+
+const commercialCases=[
+['roof-budget.html',[1e-12,1,0,100],100],
+['roof-budget.html',[0,1,0,100],0],
+['roof-budget.html',[.3,.1,0,100],300],
+['roof-budget.html',[10,0,0,100],null],
+['fence-budget.html',[.3,.1,100,0],400],
+['fence-budget.html',[0,1,100,10],0],
+['fence-budget.html',[1,0,100,10],null],
+['delivery-budget.html',[5,3500,2000],19500],
+['delivery-budget.html',[1.5,3500,0],null],
+['paving-budget.html',[100,10,500],55000],
+['aggregate-budget.html',[100,10,20,1500],18000]
+];
+for(const [file,args,expected] of commercialCases){
+ const html=fs.readFileSync(file,'utf8');
+ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+ new vm.Script(script);
+ const actual=vm.runInNewContext(script.split(';function update')[0]+';calc(...args)',{args});
+ if(expected===null)assert.equal(actual,null,file);else assert.ok(Number.isFinite(actual)&&Math.abs(actual-expected)<1e-7,file);
+}
+console.log('11 commercial calculator regression checks passed');
