@@ -30,6 +30,7 @@ if [ "$mode" = --check ]; then
     exit 0
 fi
 test -d "$dest"
-curl -fsS --max-time 20 "$base" -o /dev/null
+curl -fsS --max-time 20 "$base" -o "$stage/live.html"
+grep -q "СчитайПро" "$stage/live.html" || { echo "Domain does not serve SchitaiPro yet" >&2; exit 1; }
 cp -a "$stage/publish/." "$dest/"
 printf 'Deployment complete: %s files\n' "$(find "$stage/publish" -type f | wc -l)"
