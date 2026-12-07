@@ -78,7 +78,13 @@ flock -n 9 || { echo "Another deployment is running" >&2; exit 1; }
 curl -fsS --max-time 20 "$base" -o "$stage/live.html"
 grep -q "СчитайПро" "$stage/live.html" || { echo "Domain does not serve SchitaiPro yet" >&2; exit 1; }
 backup=$(mktemp -d "$HOME/schitaipro-backup.XXXXXXXX")
-cp -a "$dest/." "$backup/"
+# Back up only files that this deployment can replace.
+for file in "$stage/publish/"*; do
+    name=${file##*/}
+    if [ -e "$dest/$name" ]; then
+        cp -a "$dest/$name" "$backup/"
+    fi
+done
 printf 'Backup: %s\n' "$backup"
 rollback(){
     echo "Deployment failed; restoring previous files" >&2
