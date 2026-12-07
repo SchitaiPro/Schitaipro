@@ -36,3 +36,20 @@ for(const [file,args,expected] of commercialCases){
  if(expected===null)assert.equal(actual,null,file);else assert.ok(Number.isFinite(actual)&&Math.abs(actual-expected)<1e-7,file);
 }
 console.log('11 commercial calculator regression checks passed');
+
+const adSource=fs.readFileSync('rsya.js','utf8');
+new vm.Script(adSource);
+for(const [protocol,hostname] of [['http:','schitaipro.ru'],['https:','schitaipro.github.io'],['https:','example.com']]){
+ vm.runInNewContext(adSource,{location:{protocol,hostname}});
+}
+function adTest(consent){
+ const scripts=[],buttons=[];
+ const element=tag=>({tag,dataset:{},style:{},append(...nodes){if(tag==='div')buttons.push(...nodes.filter(n=>n.tag==='button'))}});
+ const document={readyState:'complete',createElement:element,querySelector:()=>null,head:{append(s){scripts.push(s)}},body:{append(){}}};
+ vm.runInNewContext(adSource,{location:{protocol:'https:',hostname:'schitaipro.ru'},document,localStorage:{getItem:()=>consent,setItem(){}}});
+ return {scripts,buttons};
+}
+for(const consent of [null,'no'])assert.equal(adTest(consent).scripts.length,0);
+const accepted=adTest('yes');assert.equal(accepted.scripts.length,1);accepted.scripts[0].onload();assert.equal(accepted.scripts[1].dataset.pageId,'20604890');
+const fresh=adTest(null);fresh.buttons[0].onclick();assert.equal(fresh.scripts.length,1);
+console.log('Advertising host and consent checks passed');
