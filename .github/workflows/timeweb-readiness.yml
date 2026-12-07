@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - '*.html'
+      - '*.js'
+      - 'sitemap.xml'
       - 'scripts/timeweb-sync.sh'
       - '.github/workflows/timeweb-readiness.yml'
 jobs:
@@ -14,7 +17,7 @@ jobs:
       - name: Validate deployment script
         run: |
           bash -n scripts/timeweb-sync.sh
-          bash scripts/timeweb-sync.sh --check
+          SITE_SOURCE="$PWD" bash scripts/timeweb-sync.sh --check
       - name: Domain diagnostics
         if: always()
         run: |
