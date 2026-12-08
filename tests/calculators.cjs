@@ -55,3 +55,7 @@ const fresh=adTest(null);fresh.buttons[0].onclick();assert.equal(fresh.scripts.l
 console.log('Advertising host and consent checks passed');
 
 const revoked=adTest(null);revoked.buttons[0].onclick();revoked.buttons[0].onclick();assert.equal(revoked.scripts.length,1);revoked.buttons[1].onclick();revoked.scripts[0].onload();assert.equal(revoked.scripts.length,1);console.log('Advertising duplicate and withdrawal checks passed');
+
+// Guard production SEO settings against future regressions.
+for(const file of urls){const html=fs.readFileSync(file,'utf8');const expected='https://schitaipro.ru/'+(file==='index.html'?'':file);const canonical=[...html.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(canonical,[expected],'Canonical mismatch: '+file);}
+const robots=fs.readFileSync('robots.txt','utf8');assert.match(robots,/^Sitemap: https:\/\/schitaipro\.ru\/sitemap\.xml\s*$/m);console.log('Production canonical and robots checks passed');
